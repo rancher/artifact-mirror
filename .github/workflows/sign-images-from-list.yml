@@ -1,7 +1,7 @@
 name: Sign Images From List (temporary)
 
-# TEMPORARY: one-off signing of an explicit image list. Delete once the
-# existing images have been signed.
+# TEMPORARY: one-off signing of an explicit image list. Delete this workflow
+# once the existing images have been signed.
 #
 # Paste the list into the `images` input, one reference per line, e.g.
 #   rancher/rancher:v2.15.4
@@ -22,13 +22,13 @@ on:
       batch-size:
         description: "Images per batch job"
         required: false
-        type: number
-        default: 100
+        type: string
+        default: "100"
       max-parallel:
         description: "Batch jobs to run at once"
         required: false
-        type: number
-        default: 4
+        type: string
+        default: "4"
 
 jobs:
   sign-images:
@@ -39,5 +39,5 @@ jobs:
     uses: ./.github/workflows/sign-images.yml
     with:
       targets: ${{ inputs.images }}
-      batch-size: ${{ inputs.batch-size }}
-      max-parallel: ${{ inputs.max-parallel }}
+      batch-size: ${{ fromJSON(inputs.batch-size) }}
+      max-parallel: ${{ fromJSON(inputs.max-parallel) }}
