@@ -185,26 +185,34 @@ jobs:
           # Targets are read on fd 3 so the commands below can't consume them
           # through stdin.
           failed=0
+          results="results-${BATCH}.txt"
+          : > "${results}"
           while read -r target <&3; do
             repo="${target%:*}"
             digest=$(docker buildx imagetools inspect "${target}" --format '{{.Manifest.Digest}}' </dev/null) || {
               echo "::error::could not resolve digest for ${target}"
+              echo "failed-digest ${target}" >> "${results}"
               failed=$((failed + 1))
               continue
             }
             ref="${repo}@${digest}"
 
-            # Only "no signature found" means the image needs signing. Any other
-            # failure (rate limit, Rekor/TUF outage, auth) is an error, so we
-            # never sign blindly and add duplicate signatures.
+            # "Signed" means signed by this workflow. Images may already carry
+            # other signatures (e.g. the upstream publisher's, copied along when
+            # mirrored); cosign reports those as "no matching attestations ...
+            # no matching CertificateIdentity", and they still need our
+            # signature. Any other failure (rate limit, Rekor/TUF outage, auth)
+            # is an error, so we never sign blindly and add duplicates.
             if verify_out=$(cosign verify \
               --certificate-identity "${SIGNER_IDENTITY}" \
               --certificate-oidc-issuer https://token.actions.githubusercontent.com \
               "${ref}" 2>&1 </dev/null); then
               echo "already signed: ${target}"
+              echo "already-signed ${target}" >> "${results}"
               continue
-            elif ! printf '%s' "${verify_out}" | grep -qiE 'no (matching )?signatures'; then
+            elif ! printf '%s' "${verify_out}" | grep -qiE 'no (matching )?(signatures|attestations)|no matching CertificateIdentity'; then
               echo "::error::could not check signature of ${target}: ${verify_out}"
+              echo "failed-check ${target}" >> "${results}"
               failed=$((failed + 1))
               continue
             fi
@@ -217,6 +225,7 @@ jobs:
               registry.suse.com/*) identity="registry.suse.com/${path}" ;;
               *)
                 echo "::error::refusing to sign ${target}: only Prime registries are signed"
+                echo "failed-refused ${target}" >> "${results}"
                 failed=$((failed + 1))
                 continue
                 ;;
@@ -229,11 +238,36 @@ jobs:
               --sign-container-identity="${identity}" \
               "${ref}" </dev/null; then
               echo "::error::failed to sign ${target}"
+              echo "failed-sign ${target}" >> "${results}"
               failed=$((failed + 1))
+            else
+              echo "signed ${target}" >> "${results}"
             fi
           done 3< batch.txt
+
+          {
+            echo "### Batch ${BATCH}"
+            for status in signed already-signed; do
+              echo "- ${status}: $(grep -c "^${status} " "${results}" || true)"
+            done
+            echo "- failed: ${failed}"
+            if [ "${failed}" -gt 0 ]; then
+              echo
+              echo '```'
+              grep '^failed-' "${results}"
+              echo '```'
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
 
           if [ "${failed}" -gt 0 ]; then
             echo "${failed} image(s) failed in batch ${BATCH}"
             exit 1
           fi
+
+      - name: Upload batch results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sign-results-${{ matrix.batch }}
+          path: results-${{ matrix.batch }}.txt
+          if-no-files-found: ignore
