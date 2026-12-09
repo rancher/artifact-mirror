@@ -55,12 +55,13 @@ on:
         type: number
         default: 4
 
-# One signing run at a time: the "already signed" check is not atomic, so
-# overlapping runs could sign the same digest twice. A newer run supersedes a
-# pending one, which is fine because it re-derives its targets from the last
-# successful run.
+# One signing run at a time per calling workflow: the "already signed" check is
+# not atomic, so overlapping runs could sign the same digest twice. A newer run
+# supersedes a pending one, which is fine for the sync caller because it
+# re-derives its targets from the last successful run. Callers have separate
+# groups so a sync run can never cancel a pending list run.
 concurrency:
-  group: sign-images
+  group: sign-images-${{ github.workflow }}
   cancel-in-progress: false
 
 jobs:
@@ -85,6 +86,7 @@ jobs:
           LAST_SUCCESS_WORKFLOW: ${{ inputs.last-success-workflow }}
           TARGETS: ${{ inputs.targets }}
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           # GitHub allows at most 256 jobs per matrix.
@@ -114,7 +116,7 @@ jobs:
             scripts/find-sign-targets.sh "${BEFORE}" > targets.txt
           fi
 
-          total=$(wc -l < targets.txt)
+          total=$(wc -l < targets.txt | tr -d ' ')
           batches=$(( (total + BATCH_SIZE - 1) / BATCH_SIZE ))
           if [ "${batches}" -gt "${max_batches}" ]; then
             echo "::error::${total} targets need ${batches} batches of ${BATCH_SIZE}, over the ${max_batches} job matrix limit; raise batch-size to at least $(( (total + max_batches - 1) / max_batches ))"
@@ -141,7 +143,7 @@ jobs:
       id-token: write
     strategy:
       fail-fast: false
-      max-parallel: ${{ inputs.max-parallel }}
+      max-parallel: ${{ fromJSON(inputs.max-parallel) }}
       matrix:
         batch: ${{ fromJSON(needs.prepare.outputs.batches) }}
     steps:
@@ -171,8 +173,9 @@ jobs:
         env:
           BATCH: ${{ matrix.batch }}
           BATCH_SIZE: ${{ inputs.batch-size }}
-          # Only signatures made by this workflow on master count as "signed".
-          SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign-images.yml@refs/heads/master
+          # Only signatures made by this workflow at this run's ref count as
+          # "signed" (refs/heads/master for real runs).
+          SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/sign-images.yml@${{ github.ref }}
         run: |
           set -uo pipefail
           start=$(( BATCH * BATCH_SIZE + 1 ))

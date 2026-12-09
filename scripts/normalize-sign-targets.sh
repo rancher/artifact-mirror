@@ -20,7 +20,7 @@ awk '
   { sub(/#.*/, ""); gsub(/[ \t\r]/, "") }
   $0 == "" { next }
   /^(registry|stgregistry)\.suse\.com\// { print; next }
-  /^[a-z0-9.-]+(:[0-9]+)?\// && $0 ~ /^[^\/]*[.:][^\/]*\// {
+  /^[^\/]*[.:][^\/]*\// {
     print "error: not a Prime registry reference: " $0 > "/dev/stderr"
     bad = 1
     next
