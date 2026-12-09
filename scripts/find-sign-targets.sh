@@ -1,5 +1,7 @@
 #!/bin/sh
 # Print the mirror targets from regsync.yaml that need signing, one per line.
+# Only the Rancher Prime registries (registry.suse.com and stgregistry.suse.com)
+# are signed; images on other registries such as DockerHub are never listed.
 #
 # Usage: find-sign-targets.sh [BEFORE_SHA]
 #
@@ -24,7 +26,7 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/find-sign-targets.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 list_targets() {
-  yq '.sync[].target' | sort -u
+  yq '.sync[].target' | { grep -E '^(registry|stgregistry)\.suse\.com/' || true; } | sort -u
 }
 
 list_targets < "$REGSYNC_FILE" > "$tmp/all"

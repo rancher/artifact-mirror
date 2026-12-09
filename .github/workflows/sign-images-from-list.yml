@@ -1,0 +1,43 @@
+name: Sign Images From List (temporary)
+
+# TEMPORARY: one-off signing of an explicit image list. Delete once the
+# existing images have been signed.
+#
+# Paste the list into the `images` input, one reference per line, e.g.
+#   rancher/rancher:v2.15.4
+# A reference without a registry is signed on both registry.suse.com and
+# stgregistry.suse.com. Only Prime registries are accepted. Images that are
+# already signed by this workflow are skipped, so the run can be repeated.
+#
+# Run from the CLI with:
+#   gh workflow run sign-images-from-list.yml -f images="$(cat images-list.txt)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Images to sign, one per line (rancher/name:tag or a full Prime registry reference)"
+        required: true
+        type: string
+      batch-size:
+        description: "Images per batch job"
+        required: false
+        type: number
+        default: 100
+      max-parallel:
+        description: "Batch jobs to run at once"
+        required: false
+        type: number
+        default: 4
+
+jobs:
+  sign-images:
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/sign-images.yml
+    with:
+      targets: ${{ inputs.images }}
+      batch-size: ${{ inputs.batch-size }}
+      max-parallel: ${{ inputs.max-parallel }}

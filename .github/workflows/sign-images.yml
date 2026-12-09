@@ -1,6 +1,8 @@
 name: Sign Images
 
 # Signs mirrored images with cosign (keyless, GitHub OIDC).
+# Only images on the Prime registries (registry.suse.com, stgregistry.suse.com)
+# are signed; DockerHub copies are intentionally left unsigned.
 #
 # Two ways to use this:
 #  - workflow_call from mirror-artifacts.yml with `before` set to the previous
@@ -28,6 +30,11 @@ on:
         default: 4
       last-success-workflow:
         description: "Workflow file whose last successful run on master replaces `before`. Lets a failed run's targets be picked up by the next one."
+        required: false
+        type: string
+        default: ""
+      targets:
+        description: "Explicit image list (one per line). When set, `before` and `last-success-workflow` are ignored."
         required: false
         type: string
         default: ""
@@ -76,6 +83,7 @@ jobs:
           BEFORE: ${{ inputs.before }}
           BATCH_SIZE: ${{ inputs.batch-size }}
           LAST_SUCCESS_WORKFLOW: ${{ inputs.last-success-workflow }}
+          TARGETS: ${{ inputs.targets }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -87,19 +95,24 @@ jobs:
             exit 1
           fi
 
-          # The last successful run of the calling workflow includes its sign
-          # job, so everything added since then still needs signing. This
-          # recovers targets from runs that failed or were skipped.
-          if [ -n "${LAST_SUCCESS_WORKFLOW}" ]; then
-            last_good=$(gh run list --workflow "${LAST_SUCCESS_WORKFLOW}" --branch master \
-              --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
-            if [ -n "${last_good}" ]; then
-              BEFORE="${last_good}"
+          if [ -n "${TARGETS}" ]; then
+            # Explicit list from the caller; nothing is derived from commits.
+            printf '%s\n' "${TARGETS}" | scripts/normalize-sign-targets.sh > targets.txt
+          else
+            # The last successful run of the calling workflow includes its sign
+            # job, so everything added since then still needs signing. This
+            # recovers targets from runs that failed or were skipped.
+            if [ -n "${LAST_SUCCESS_WORKFLOW}" ]; then
+              last_good=$(gh run list --workflow "${LAST_SUCCESS_WORKFLOW}" --branch master \
+                --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+              if [ -n "${last_good}" ]; then
+                BEFORE="${last_good}"
+              fi
             fi
-          fi
-          echo "comparing against: ${BEFORE:-<nothing, all targets>}"
+            echo "comparing against: ${BEFORE:-<nothing, all targets>}"
 
-          scripts/find-sign-targets.sh "${BEFORE}" > targets.txt
+            scripts/find-sign-targets.sh "${BEFORE}" > targets.txt
+          fi
 
           total=$(wc -l < targets.txt)
           batches=$(( (total + BATCH_SIZE - 1) / BATCH_SIZE ))
@@ -141,8 +154,6 @@ jobs:
         uses: rancher-eio/read-vault-secrets@0da85151ad1f19ed7986c41587e45aac1ace74b6 # v3
         with:
           secrets: |
-            secret/data/github/repo/${{ github.repository }}/dockerhub/rancher/credentials username | DOCKER_USERNAME ;
-            secret/data/github/repo/${{ github.repository }}/dockerhub/rancher/credentials password | DOCKER_PASSWORD ;
             secret/data/github/repo/${{ github.repository }}/rancher-prime-registry/credentials username | PRIME_USERNAME ;
             secret/data/github/repo/${{ github.repository }}/rancher-prime-registry/credentials password | PRIME_PASSWORD ;
             secret/data/github/repo/${{ github.repository }}/rancher-prime-stg-registry/credentials username | PRIME_STAGING_USERNAME ;
@@ -153,7 +164,6 @@ jobs:
 
       - name: Log in to registries
         run: |
-          echo "${DOCKER_PASSWORD}" | docker login docker.io --username "${DOCKER_USERNAME}" --password-stdin
           echo "${PRIME_PASSWORD}" | docker login registry.suse.com --username "${PRIME_USERNAME}" --password-stdin
           echo "${PRIME_STAGING_PASSWORD}" | docker login stgregistry.suse.com --username "${PRIME_STAGING_USERNAME}" --password-stdin
 
@@ -201,7 +211,12 @@ jobs:
             path="${repo#*/}"
             case "${repo}" in
               stgregistry.suse.com/*) identity="stgregistry.suse.com/${path}" ;;
-              *) identity="registry.suse.com/${path}" ;;
+              registry.suse.com/*) identity="registry.suse.com/${path}" ;;
+              *)
+                echo "::error::refusing to sign ${target}: only Prime registries are signed"
+                failed=$((failed + 1))
+                continue
+                ;;
             esac
 
             echo "signing: ${target} (${digest})"
