@@ -1032,6 +1032,7 @@ Artifacts:
   - 1.29.8-alpine
   - 1.31.10-alpine
   - 1.31.10-alpine3.24-slim
+  - 1.31.11-alpine3.24-slim
   - 1.31.2-alpine
   - 1.31.3-alpine
   - 1.31.8-alpine
