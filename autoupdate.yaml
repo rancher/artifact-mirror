@@ -74,18 +74,16 @@
   Registry:
     Artifacts:
     - SourceArtifact: dp.apps.rancher.io/charts/kubernetes-cluster-autoscaler
-    Latest: true
-    VersionFilter: ^9.57.0(.+)$
+    VersionFilter: '^9\.[0-9]+\.[0-9]+(-[A-Za-z0-9][A-Za-z0-9._-]*)?$'
   Reviewers:
-  - rancher/orbs
+  - rancher/rancher-team-2-hostbusters-dev
 - Name: appco-kubernetes-cluster-autoscaler-containers
   Registry:
     Artifacts:
     - SourceArtifact: dp.apps.rancher.io/containers/kubernetes-cluster-autoscaler
-    Latest: true
-    VersionFilter: ^1.35.0(.+)$
+    VersionFilter: '^v?[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9][A-Za-z0-9._-]*)?$'
   Reviewers:
-  - rancher/orbs
+  - rancher/rancher-team-2-hostbusters-dev
 - Name: appco-node-exporter
   Registry:
     Artifacts:
