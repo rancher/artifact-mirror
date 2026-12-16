@@ -2987,6 +2987,7 @@ Artifacts:
   - v3.5.34
   - v3.5.35
   - v3.5.36
+  - v3.5.37
   - v3.5.4
   - v3.5.6
   - v3.5.7
@@ -3001,6 +3002,7 @@ Artifacts:
   - v3.6.15
   - v3.6.16
   - v3.6.17
+  - v3.6.18
   - v3.6.2
   - v3.6.3
   - v3.6.4
@@ -3014,6 +3016,7 @@ Artifacts:
   - v3.7.2
   - v3.7.3
   - v3.7.4
+  - v3.7.5
 - SourceArtifact: quay.io/coreos/flannel
   Tags:
   - v0.13.0
