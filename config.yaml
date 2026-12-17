@@ -2665,6 +2665,7 @@ Artifacts:
   - v1.20.3
   - v1.20.4
   - v1.20.5
+  - v1.20.6
 - SourceArtifact: quay.io/cilium/hubble-relay
   Tags:
   - v1.12.4
