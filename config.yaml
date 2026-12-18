@@ -1134,6 +1134,7 @@ Artifacts:
   - 3.7.8
   - 3.8.0
   - 3.8.1
+  - 3.8.3
 - SourceArtifact: longhornio/backing-image-manager
   Tags:
   - v1_20210422
