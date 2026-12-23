@@ -24074,6 +24074,9 @@ sync:
 - source: rancher/klipper-helm:v0.14.2-build20261207
   target: registry.suse.com/rancher/klipper-helm:v0.14.2-build20261207
   type: image
+- source: rancher/klipper-helm:v0.14.3-build20261222
+  target: registry.suse.com/rancher/klipper-helm:v0.14.3-build20261222
+  type: image
 - source: rancher/klipper-helm:v0.13.3-build20261014
   target: stgregistry.suse.com/rancher/klipper-helm:v0.13.3-build20261014
   type: image
@@ -24085,6 +24088,9 @@ sync:
   type: image
 - source: rancher/klipper-helm:v0.14.2-build20261207
   target: stgregistry.suse.com/rancher/klipper-helm:v0.14.2-build20261207
+  type: image
+- source: rancher/klipper-helm:v0.14.3-build20261222
+  target: stgregistry.suse.com/rancher/klipper-helm:v0.14.3-build20261222
   type: image
 - source: rancher/klipper-lb:v0.4.17
   target: registry.suse.com/rancher/klipper-lb:v0.4.17
