@@ -3363,6 +3363,7 @@ Artifacts:
 - SourceArtifact: rancher/helm-controller
   Tags:
   - v0.17.11
+  - v0.17.13
   TargetArtifactName: helm-controller
   TargetRepositories:
   - registry.suse.com/rancher
