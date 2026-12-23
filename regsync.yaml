@@ -24053,8 +24053,14 @@ sync:
 - source: rancher/helm-controller:v0.17.11
   target: registry.suse.com/rancher/helm-controller:v0.17.11
   type: image
+- source: rancher/helm-controller:v0.17.13
+  target: registry.suse.com/rancher/helm-controller:v0.17.13
+  type: image
 - source: rancher/helm-controller:v0.17.11
   target: stgregistry.suse.com/rancher/helm-controller:v0.17.11
+  type: image
+- source: rancher/helm-controller:v0.17.13
+  target: stgregistry.suse.com/rancher/helm-controller:v0.17.13
   type: image
 - source: rancher/klipper-helm:v0.13.3-build20261014
   target: registry.suse.com/rancher/klipper-helm:v0.13.3-build20261014
