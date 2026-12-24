@@ -32,7 +32,7 @@ jobs:
           secret/data/github/repo/${{ github.repository }}/application-collection/credentials password | APPCO_PASSWORD;
 
     - name: Generate short-lived installation access token from app
-      uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
       id: app-token
       with:
         app-id: ${{ env.APP_ID }}
@@ -40,7 +40,7 @@ jobs:
 
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
       with:
-        go-version: '1.24'
+        go-version: '1.27'
         cache-dependency-path: tools/go.sum
 
     - name: Build tooling
