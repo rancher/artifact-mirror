@@ -950,6 +950,9 @@ sync:
 - source: dp.apps.rancher.io/containers/k3k:1.2.2-10.2
   target: registry.suse.com/rancher/appco-k3k:1.2.2-10.2
   type: image
+- source: dp.apps.rancher.io/containers/k3k:1.2.2-11.1
+  target: registry.suse.com/rancher/appco-k3k:1.2.2-11.1
+  type: image
 - source: dp.apps.rancher.io/containers/k3k:1.0.0-1.1
   target: stgregistry.suse.com/rancher/appco-k3k:1.0.0-1.1
   type: image
@@ -979,6 +982,9 @@ sync:
   type: image
 - source: dp.apps.rancher.io/containers/k3k:1.2.2-10.2
   target: stgregistry.suse.com/rancher/appco-k3k:1.2.2-10.2
+  type: image
+- source: dp.apps.rancher.io/containers/k3k:1.2.2-11.1
+  target: stgregistry.suse.com/rancher/appco-k3k:1.2.2-11.1
   type: image
 - source: dp.apps.rancher.io/containers/k3k-kubelet:1.0.0-1.1
   target: registry.suse.com/rancher/appco-k3k-kubelet:1.0.0-1.1
